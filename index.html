@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>📸 Pro Camera</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- Splash Screen -->
+  <div id="splash" class="splash">
+    <div class="splash-content">
+      <div class="splash-icon">📸</div>
+      <h1>Pro Camera</h1>
+      <p>Loading camera...</p>
+      <div class="loader"></div>
+    </div>
+  </div>
+
+  <!-- Main Camera View -->
+  <div id="camera-view" class="camera-view hidden">
+    <video id="video" autoplay playsinline></video>
+    <canvas id="effects-canvas"></canvas>
+    <canvas id="capture-canvas" class="hidden"></canvas>
+    <div id="grid-overlay" class="grid-overlay hidden"></div>
+    <div id="focus-ring" class="focus-ring hidden"></div>
+
+    <!-- Zoom HUD -->
+    <div id="zoom-hud" class="zoom-hud hidden">
+      <div class="zoom-hud-level" id="zoom-hud-level">1.0x</div>
+      <div class="zoom-hud-bar">
+        <div class="zoom-hud-fill" id="zoom-hud-fill"></div>
+        <div class="zoom-hud-thumb" id="zoom-hud-thumb"></div>
+      </div>
+    </div>
+
+    <!-- Zoom Quick Presets -->
+    <div id="zoom-presets" class="zoom-presets">
+      <button class="zoom-preset active" data-zoom="1">1x</button>
+      <button class="zoom-preset" data-zoom="2">2x</button>
+      <button class="zoom-preset" data-zoom="5">5x</button>
+      <button class="zoom-preset" data-zoom="10">10x</button>
+      <button class="zoom-preset" data-zoom="20">20x</button>
+      <button class="zoom-preset" data-zoom="50">50x</button>
+      <button class="zoom-preset" data-zoom="100">100x</button>
+    </div>
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <button id="btn-settings" class="icon-btn" title="Settings">⚙️</button>
+      <div class="top-center">
+        <span id="resolution-badge" class="badge">HD</span>
+        <span id="timer-badge" class="badge hidden">3s</span>
+        <span id="grid-badge" class="badge hidden">Grid</span>
+        <span id="zoom-badge" class="badge zoom-badge hidden">1.0x</span>
+      </div>
+      <button id="btn-flip" class="icon-btn" title="Flip Camera">🔄</button>
+    </div>
+
+    <!-- Filter Strip -->
+    <div class="filter-strip-container">
+      <div id="filter-strip" class="filter-strip">
+        <button class="filter-btn active" data-filter="none">Normal</button>
+        <button class="filter-btn" data-filter="grayscale">B&W</button>
+        <button class="filter-btn" data-filter="sepia">Sepia</button>
+        <button class="filter-btn" data-filter="vintage">Vintage</button>
+        <button class="filter-btn" data-filter="warm">Warm</button>
+        <button class="filter-btn" data-filter="cool">Cool</button>
+        <button class="filter-btn" data-filter="dramatic">Drama</button>
+        <button class="filter-btn" data-filter="invert">Invert</button>
+        <button class="filter-btn" data-filter="saturate">Vivid</button>
+        <button class="filter-btn" data-filter="hue-rotate">Hue Shift</button>
+        <button class="filter-btn" data-filter="posterize">Poster</button>
+        <button class="filter-btn" data-filter="emboss">Emboss</button>
+      </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="bottom-controls">
+      <div class="controls-row">
+        <button id="btn-gallery" class="control-btn" title="Gallery">
+          <div id="last-photo-thumb" class="gallery-thumb">🖼️</div>
+        </button>
+        <button id="btn-capture" class="capture-btn" title="Capture">
+          <div class="capture-inner"></div>
+        </button>
+        <button id="btn-effects" class="control-btn" title="Effects">✨</button>
+      </div>
+      <div class="controls-row modes-row">
+        <button class="mode-btn active" data-mode="photo">Photo</button>
+        <button class="mode-btn" data-mode="burst">Burst</button>
+        <button class="mode-btn" data-mode="timer">Timer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview / Gallery View -->
+  <div id="preview-view" class="preview-view hidden">
+    <div class="preview-top-bar">
+      <button id="btn-back" class="icon-btn">⬅️</button>
+      <span class="preview-title">Preview</span>
+      <button id="btn-delete" class="icon-btn">🗑️</button>
+    </div>
+    <div class="preview-content">
+      <img id="preview-image" class="preview-image" alt="Captured photo">
+    </div>
+    <div class="preview-actions">
+      <button id="btn-download" class="action-btn">💾 Save to Device</button>
+      <button id="btn-share" class="action-btn">📤 Share</button>
+    </div>
+  </div>
+
+  <!-- Settings Panel -->
+  <div id="settings-panel" class="settings-panel hidden">
+    <div class="settings-header">
+      <h2>Settings</h2>
+      <button id="btn-close-settings" class="icon-btn">✖️</button>
+    </div>
+    <div class="settings-body">
+      <div class="setting-group">
+        <label>Timer Delay</label>
+        <div class="setting-options">
+          <button class="setting-opt active" data-timer="0">Off</button>
+          <button class="setting-opt" data-timer="3">3s</button>
+          <button class="setting-opt" data-timer="5">5s</button>
+          <button class="setting-opt" data-timer="10">10s</button>
+        </div>
+      </div>
+      <div class="setting-group">
+        <label>Grid Lines</label>
+        <div class="setting-options">
+          <button class="setting-opt active" data-grid="off">Off</button>
+          <button class="setting-opt" data-grid="3x3">3x3</button>
+          <button class="setting-opt" data-grid="golden">Golden</button>
+        </div>
+      </div>
+      <div class="setting-group">
+        <label>Resolution</label>
+        <div class="setting-options">
+          <button class="setting-opt" data-res="low">480p</button>
+          <button class="setting-opt active" data-res="medium">720p</button>
+          <button class="setting-opt" data-res="high">1080p</button>
+          <button class="setting-opt" data-res="ultra">4K</button>
+        </div>
+      </div>
+      <div class="setting-group">
+        <label>Photo Format</label>
+        <div class="setting-options">
+          <button class="setting-opt active" data-format="jpeg">JPEG</button>
+          <button class="setting-opt" data-format="png">PNG</button>
+          <button class="setting-opt" data-format="webp">WebP</button>
+        </div>
+      </div>
+      <div class="setting-group">
+        <label>Quality</label>
+        <input type="range" id="quality-slider" min="10" max="100" value="92" class="slider">
+        <span id="quality-value">92%</span>
+      </div>
+      <div class="setting-group">
+        <label>Zoom (Slider)</label>
+        <input type="range" id="zoom-slider" min="1" max="100" step="1" value="1" class="slider zoom-slider-control">
+        <div class="zoom-slider-labels">
+          <span>1x</span><span>5x</span><span>10x</span><span>20x</span><span>50x</span><span>100x</span>
+        </div>
+        <span id="zoom-value">1.0x</span>
+      </div>
+      <div class="setting-group">
+        <label>Brightness</label>
+        <input type="range" id="brightness-slider" min="0" max="200" value="100" class="slider">
+        <span id="brightness-value">100%</span>
+      </div>
+      <div class="setting-group">
+        <label>Contrast</label>
+        <input type="range" id="contrast-slider" min="0" max="200" value="100" class="slider">
+        <span id="contrast-value">100%</span>
+      </div>
+      <div class="setting-group">
+        <label>Selfie Mirror</label>
+        <div class="setting-options">
+          <button class="setting-opt active" data-mirror="on">On</button>
+          <button class="setting-opt" data-mirror="off">Off</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Effects Panel -->
+  <div id="effects-panel" class="effects-panel hidden">
+    <div class="effects-header">
+      <h2>Effects</h2>
+      <button id="btn-close-effects" class="icon-btn">✖️</button>
+    </div>
+    <div class="effects-body">
+      <div class="effect-item" data-effect="fire">
+        <div class="effect-icon">🔥</div>
+        <div class="effect-info">
+          <div class="effect-name">Fire</div>
+          <div class="effect-desc">Animated flames & embers</div>
+        </div>
+      </div>
+      <div class="effect-item" data-effect="neon">
+        <div class="effect-icon">💡</div>
+        <div class="effect-info">
+          <div class="effect-name">Neon</div>
+          <div class="effect-desc">Glowing edge detection</div>
+        </div>
+      </div>
+      <div class="effect-item" data-effect="rainbow">
+        <div class="effect-icon">🌈</div>
+        <div class="effect-info">
+          <div class="effect-name">Rainbow</div>
+          <div class="effect-desc">Animated color wave</div>
+        </div>
+      </div>
+      <div class="effect-item" data-effect="glitch">
+        <div class="effect-icon">📡</div>
+        <div class="effect-info">
+          <div class="effect-name">Glitch</div>
+          <div class="effect-desc">RGB split & corruption</div>
+        </div>
+      </div>
+      <div class="effect-item" data-effect="vignette">
+        <div class="effect-icon">🔍</div>
+        <div class="effect-info">
+          <div class="effect-name">Cinematic</div>
+          <div class="effect-desc">Vignette & chromatic</div>
+        </div>
+      </div>
+      <div class="effect-item" data-effect="polaroid">
+        <div class="effect-icon">📷</div>
+        <div class="effect-info">
+          <div class="effect-name">Polaroid</div>
+          <div class="effect-desc">Aged film & light leak</div>
+        </div>
+      </div>
+      <div class="effect-item" data-effect="noise">
+        <div class="effect-icon">📺</div>
+        <div class="effect-info">
+          <div class="effect-name">Film Grain</div>
+          <div class="effect-desc">Grain, dust & scratches</div>
+        </div>
+      </div>
+      <div class="effect-item" data-effect="duotone">
+        <div class="effect-icon">🎨</div>
+        <div class="effect-info">
+          <div class="effect-name">Duotone</div>
+          <div class="effect-desc">Dual color remap</div>
+        </div>
+      </div>
+      <div class="effect-intensity">
+        <label>Intensity</label>
+        <input type="range" id="effect-intensity" min="0" max="100" value="75" class="slider">
+        <span id="effect-intensity-value">75%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Countdown Overlay -->
+  <div id="countdown-overlay" class="countdown-overlay hidden">
+    <span id="countdown-number" class="countdown-number"></span>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
