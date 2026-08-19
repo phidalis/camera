@@ -865,31 +865,32 @@
 
       // If WebGL effect is active, render from effects canvas (includes shader effect)
       if (currentEffect !== 'none' && gl && effectsCanvas.width > 0) {
-        // Render one more frame to ensure latest state
         renderEffectFrame();
-        ctx.filter = getFilterCSS(currentFilter);
+        if (currentFilter !== 'none') ctx.filter = getFilterCSS(currentFilter);
         ctx.drawImage(effectsCanvas, 0, 0, canvas.width, canvas.height);
       } else {
-        ctx.filter = getFilterCSS(currentFilter);
+        if (currentFilter !== 'none') ctx.filter = getFilterCSS(currentFilter);
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       }
 
-      // Apply brightness/contrast + selfie compensation
-      const selfieBoost = facingMode === 'user' ? 1.25 : 1.0;
-      if (brightness !== 100 || contrast !== 100 || selfieBoost !== 1.0) {
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const data = imageData.data;
-        const bFactor = (brightness / 100) * selfieBoost;
-        const cFactor = (contrast / 100) * 2 - 1;
-        for (let i = 0; i < data.length; i += 4) {
-          for (let c = 0; c < 3; c++) {
-            let val = data[i + c];
-            val = val * bFactor;
-            val = ((val / 255 - 0.5) * (cFactor + 1) + 0.5) * 255;
-            data[i + c] = Math.max(0, Math.min(255, val));
+      // Apply brightness/contrast + selfie compensation only when a filter is active
+      if (currentFilter !== 'none') {
+        const selfieBoost = facingMode === 'user' ? 1.25 : 1.0;
+        if (brightness !== 100 || contrast !== 100 || selfieBoost !== 1.0) {
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const data = imageData.data;
+          const bFactor = (brightness / 100) * selfieBoost;
+          const cFactor = (contrast / 100) * 2 - 1;
+          for (let i = 0; i < data.length; i += 4) {
+            for (let c = 0; c < 3; c++) {
+              let val = data[i + c];
+              val = val * bFactor;
+              val = ((val / 255 - 0.5) * (cFactor + 1) + 0.5) * 255;
+              data[i + c] = Math.max(0, Math.min(255, val));
+            }
           }
+          ctx.putImageData(imageData, 0, 0);
         }
-        ctx.putImageData(imageData, 0, 0);
       }
 
       ctx.restore();
@@ -951,15 +952,15 @@
 
       if (currentEffect !== 'none' && gl && effectsCanvas.width > 0) {
         renderEffectFrame();
-        ctx.filter = getFilterCSS(currentFilter);
+        if (currentFilter !== 'none') ctx.filter = getFilterCSS(currentFilter);
         ctx.drawImage(effectsCanvas, 0, 0, canvas.width, canvas.height);
       } else {
-        ctx.filter = getFilterCSS(currentFilter);
+        if (currentFilter !== 'none') ctx.filter = getFilterCSS(currentFilter);
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       }
 
-      // Apply selfie brightness compensation for burst too
-      if (facingMode === 'user') {
+      // Apply selfie brightness compensation only when a filter is active
+      if (currentFilter !== 'none' && facingMode === 'user') {
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const data = imageData.data;
         for (let i = 0; i < data.length; i += 4) {
