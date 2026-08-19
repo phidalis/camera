@@ -843,13 +843,34 @@
     isCapturing = true;
 
     if (currentMode === 'timer' || timerDelay > 0) {
-      startCountdown(timerDelay || 3, () => doCapture());
+      const delay = timerDelay || 3;
+      captureBtn.style.pointerEvents = 'none';
+      startCountdown(delay, () => {
+        doCapture();
+        captureBtn.style.pointerEvents = '';
+        updateModeIndicator();
+      });
     } else if (currentMode === 'burst') {
-      burstCapture();
+      captureBtn.style.pointerEvents = 'none';
+      captureBtn.classList.add('burst-active');
+      burstCapture().then(() => {
+        isCapturing = false;
+        captureBtn.style.pointerEvents = '';
+        captureBtn.classList.remove('burst-active');
+        updateModeIndicator();
+      });
     } else {
+      showCaptureFlash();
       playShutterSound();
       setTimeout(() => doCapture(), 50);
     }
+  }
+
+  function showCaptureFlash() {
+    const flash = document.createElement('div');
+    flash.className = 'capture-flash';
+    document.body.appendChild(flash);
+    setTimeout(() => flash.remove(), 200);
   }
 
   function doCapture() {
@@ -923,13 +944,20 @@
 
   async function burstCapture() {
     const burstCount = 5;
+    // Reset burst dots
+    burstDots.forEach(d => d.classList.remove('captured'));
+
     for (let i = 0; i < burstCount; i++) {
       await new Promise(r => setTimeout(r, 150));
       playShutterSound();
       await new Promise(r => setTimeout(r, 50));
       doCaptureSilent();
+      // Update progress dots
+      if (burstDots[i]) {
+        burstDots[i].classList.add('captured');
+      }
     }
-    showToast(`📸 Burst: ${burstCount} photos captured!`);
+    showToast(`Burst: ${burstCount} photos captured!`);
 
     // Show last one
     if (photos.length > 0) {
@@ -1270,6 +1298,9 @@
   }
 
   document.getElementById('camera-view').addEventListener('touchstart', (e) => {
+    // Don't intercept touches on interactive elements
+    if (e.target.closest('.mode-btn, .filter-btn, .zoom-preset, .control-btn, .capture-btn, .icon-btn, .bottom-controls, .filter-strip-container, .top-bar')) return;
+
     // Double-tap detection
     if (e.touches.length === 1 && !isPinching) {
       const now = Date.now();
@@ -1502,13 +1533,56 @@
   });
 
   // Mode buttons
+  const captureBtn = document.getElementById('btn-capture');
+  const modeIndicator = document.getElementById('mode-indicator');
+  const modeIndicatorText = document.getElementById('mode-indicator-text');
+  const burstProgress = document.getElementById('burst-progress');
+  const burstDots = burstProgress.querySelectorAll('.burst-dot');
+
+  function updateModeIndicator() {
+    if (currentMode === 'burst') {
+      modeIndicatorText.textContent = 'BURST MODE';
+      modeIndicator.classList.remove('hidden');
+      modeIndicator.classList.add('visible');
+      captureBtn.classList.add('burst-mode');
+      captureBtn.classList.remove('timer-mode');
+      burstProgress.classList.add('visible');
+      // Reset burst dots
+      burstDots.forEach(d => d.classList.remove('captured'));
+    } else if (currentMode === 'timer' || timerDelay > 0) {
+      const delay = timerDelay || 3;
+      modeIndicatorText.textContent = `TIMER ${delay}s`;
+      modeIndicator.classList.remove('hidden');
+      modeIndicator.classList.add('visible');
+      captureBtn.classList.add('timer-mode');
+      captureBtn.classList.remove('burst-mode');
+      burstProgress.classList.remove('visible');
+    } else {
+      modeIndicator.classList.remove('visible');
+      modeIndicator.classList.add('hidden');
+      captureBtn.classList.remove('burst-mode', 'timer-mode');
+      burstProgress.classList.remove('visible');
+    }
+  }
+
   document.querySelectorAll('.mode-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       currentMode = btn.dataset.mode;
+      updateModeIndicator();
+    });
+
+    // Ensure touch events work on Android
+    btn.addEventListener('touchend', (e) => {
+      e.stopPropagation();
+      btn.click();
     });
   });
+
+  // Initial mode indicator
+  updateModeIndicator();
 
   // Gallery
   document.getElementById('btn-gallery').addEventListener('click', () => {
@@ -1559,6 +1633,7 @@
       timerDelay = parseInt(btn.dataset.timer);
       document.getElementById('timer-badge').textContent = `${timerDelay}s`;
       document.getElementById('timer-badge').classList.toggle('hidden', timerDelay === 0);
+      updateModeIndicator();
     });
   });
 
@@ -1655,9 +1730,10 @@
     document.getElementById('effect-intensity-value').textContent = `${parseInt(e.target.value)}%`;
   });
 
-  // Tap to focus (but not during pinch or double-tap)
+  // Tap to focus (but not during pinch or double-tap, or on interactive elements)
   document.getElementById('camera-view').addEventListener('click', (e) => {
     if (isPinching) return;
+    if (e.target.closest('.mode-btn, .filter-btn, .zoom-preset, .control-btn, .capture-btn, .icon-btn, .bottom-controls, .filter-strip-container, .top-bar')) return;
     const rect = video.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
@@ -1678,6 +1754,30 @@
 
   // Start
   init();
+
+  // Handle deep link parameters
+  const urlParams = new URLSearchParams(window.location.search);
+  const actionParam = urlParams.get('action');
+  const modeParam = urlParams.get('mode');
+  if (modeParam === 'burst') {
+    currentMode = 'burst';
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    const burstBtn = document.querySelector('.mode-btn[data-mode="burst"]');
+    if (burstBtn) burstBtn.classList.add('active');
+    setTimeout(updateModeIndicator, 500);
+  } else if (modeParam === 'timer') {
+    currentMode = 'timer';
+    if (timerDelay === 0) timerDelay = 3;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    const timerBtn = document.querySelector('.mode-btn[data-mode="timer"]');
+    if (timerBtn) timerBtn.classList.add('active');
+    document.getElementById('timer-badge').textContent = `${timerDelay}s`;
+    document.getElementById('timer-badge').classList.remove('hidden');
+    setTimeout(updateModeIndicator, 500);
+  }
+  if (actionParam === 'capture') {
+    setTimeout(() => capturePhoto(), 1000);
+  }
 
   // ============================================================
   // PWA - Service Worker Registration

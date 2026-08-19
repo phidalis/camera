@@ -3,13 +3,24 @@
   "short_name": "Pro Camera",
   "description": "Professional camera app with AI effects, real-time filters, and 100x zoom",
   "start_url": "./index.html",
+  "id": "./index.html",
   "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
   "orientation": "portrait",
   "background_color": "#000000",
   "theme_color": "#000000",
   "scope": "./",
   "lang": "en",
+  "dir": "ltr",
   "categories": ["photography", "utilities"],
+  "prefer_related_applications": false,
+  "handle_links": "preferred",
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "edge_side_panel": {
+    "preferred_width": 400
+  },
   "icons": [
     {
       "src": "./icon-72.svg",
@@ -66,6 +77,28 @@
       "name": "Take Photo",
       "short_name": "Photo",
       "url": "./index.html?action=capture",
+      "icons": [
+        {
+          "src": "./icon-96.svg",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Burst Mode",
+      "short_name": "Burst",
+      "url": "./index.html?mode=burst",
+      "icons": [
+        {
+          "src": "./icon-96.svg",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Timer Mode",
+      "short_name": "Timer",
+      "url": "./index.html?mode=timer",
       "icons": [
         {
           "src": "./icon-96.svg",

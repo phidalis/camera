@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pro-camera-v2';
+const CACHE_NAME = 'pro-camera-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',

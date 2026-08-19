@@ -16,6 +16,10 @@
 <meta name="msapplication-TileColor" content="#000000">
 <meta name="msapplication-TileImage" content="./icon-192.svg">
 <meta name="msapplication-config" content="none">
+<meta name="color-scheme" content="dark">
+<meta name="renderer" content="webkit">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
 
 <!-- Open Graph -->
 <meta property="og:type" content="website">
@@ -54,6 +58,16 @@
     <canvas id="capture-canvas"></canvas>
     <div id="grid-overlay" class="grid-overlay hidden"></div>
     <div id="focus-ring" class="focus-ring hidden"></div>
+    <div id="mode-indicator" class="mode-indicator">
+      <span id="mode-indicator-text" class="mode-indicator-text"></span>
+    </div>
+    <div id="burst-progress" class="burst-progress">
+      <div class="burst-dot" data-i="0"></div>
+      <div class="burst-dot" data-i="1"></div>
+      <div class="burst-dot" data-i="2"></div>
+      <div class="burst-dot" data-i="3"></div>
+      <div class="burst-dot" data-i="4"></div>
+    </div>
 
     <!-- Zoom HUD -->
     <div id="zoom-hud" class="zoom-hud hidden">
