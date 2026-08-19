@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pro-camera-v1';
+const CACHE_NAME = 'pro-camera-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -27,6 +27,12 @@ self.addEventListener('activate', (event) => {
             .map((key) => caches.delete(key))
       )
     ).then(() => self.clients.claim())
+    .then(() => {
+      // Notify all open clients that a new version is ready
+      return self.clients.matchAll().then(clients => {
+        clients.forEach(client => client.postMessage({ type: 'SW_UPDATED' }));
+      });
+    })
   );
 });
 

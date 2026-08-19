@@ -1667,7 +1667,21 @@
         const swPath = new URL('sw.js', window.location.href).pathname;
         const reg = await navigator.serviceWorker.register(swPath);
         console.log('SW registered:', reg.scope);
+
+        // Check for updates every hour
         setInterval(() => reg.update(), 60 * 60 * 1000);
+
+        // Check for updates when tab becomes visible again (user returns)
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') reg.update();
+        });
+
+        // Listen for SW update notifications
+        navigator.serviceWorker.addEventListener('message', (event) => {
+          if (event.data && event.data.type === 'SW_UPDATED') {
+            window.location.reload();
+          }
+        });
       } catch (err) {
         console.log('SW registration failed:', err);
       }
