@@ -315,6 +315,278 @@
         gl_FragColor = vec4(result, col.a);
       }
     `,
+    thermal: `
+      precision mediump float;
+      varying vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform float u_time;
+      uniform float u_intensity;
+
+      vec3 heatmap(float t) {
+        vec3 c;
+        if (t < 0.25) {
+          c = mix(vec3(0.0, 0.0, 0.2), vec3(0.0, 0.0, 1.0), t * 4.0);
+        } else if (t < 0.5) {
+          c = mix(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), (t - 0.25) * 4.0);
+        } else if (t < 0.75) {
+          c = mix(vec3(1.0, 0.0, 0.0), vec3(1.0, 1.0, 0.0), (t - 0.5) * 4.0);
+        } else {
+          c = mix(vec3(1.0, 1.0, 0.0), vec3(1.0, 1.0, 1.0), (t - 0.75) * 4.0);
+        }
+        return c;
+      }
+      void main() {
+        vec2 uv = v_uv;
+        vec4 col = texture2D(u_tex, uv);
+        float lum = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+        float t = u_time * 0.3;
+        float noise = fract(sin(dot(floor(uv * 200.0), vec2(12.9898, 78.233))) * 43758.5453) * 0.02;
+        float thermal = clamp(lum + noise, 0.0, 1.0);
+        thermal = pow(thermal, 0.8 + 0.4 * sin(t));
+        vec3 result = heatmap(thermal);
+        float pulse = 1.0 + 0.05 * sin(t * 3.0);
+        result *= pulse;
+        float scanline = 0.95 + 0.05 * sin(uv.y * 400.0 + t * 10.0);
+        result *= scanline;
+        result = mix(col.rgb, result, u_intensity);
+        gl_FragColor = vec4(result, col.a);
+      }
+    `,
+    cyberpunk: `
+      precision mediump float;
+      varying vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform float u_time;
+      uniform float u_intensity;
+      uniform vec2 u_res;
+
+      float rand(vec2 co) {
+        return fract(sin(dot(co.xy, vec2(12.9898, 78.233))) * 43758.5453);
+      }
+      void main() {
+        vec2 uv = v_uv;
+        vec4 col = texture2D(u_tex, uv);
+        float t = u_time;
+        vec3 cyberCol = col.rgb;
+        cyberCol.r = pow(cyberCol.r, 0.8) * 1.2;
+        cyberCol.b = pow(cyberCol.b, 0.7) * 1.4;
+        cyberCol.g *= 0.6;
+        float scanline = 0.85 + 0.15 * sin(uv.y * u_res.y * 2.0 + t * 5.0);
+        cyberCol *= scanline;
+        float glitchLine = step(0.997, rand(vec2(floor(uv.y * 40.0), floor(t * 12.0))));
+        vec2 shift = vec2(glitchLine * (rand(vec2(floor(t * 20.0), 0.0)) - 0.5) * 0.05, 0.0);
+        vec4 shifted = texture2D(u_tex, uv + shift);
+        cyberCol.r = mix(cyberCol.r, shifted.r * 1.5, glitchLine);
+        cyberCol.b = mix(cyberCol.b, shifted.b * 1.5, glitchLine);
+        float border = smoothstep(0.02, 0.0, abs(uv.x - 0.5) - 0.48);
+        border += smoothstep(0.02, 0.0, abs(uv.y - 0.5) - 0.48);
+        cyberCol += vec3(0.0, 1.0, 1.0) * border * 0.3 * sin(t * 2.0);
+        float flicker = 1.0 - 0.03 * step(0.98, rand(vec2(floor(t * 30.0), 0.0)));
+        cyberCol *= flicker;
+        vec3 result = mix(col.rgb, cyberCol, u_intensity);
+        gl_FragColor = vec4(result, col.a);
+      }
+    `,
+    dreamscape: `
+      precision mediump float;
+      varying vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform float u_time;
+      uniform float u_intensity;
+      uniform vec2 u_res;
+
+      vec3 blur9(sampler2D tex, vec2 uv, vec2 dir) {
+        vec3 c = vec3(0.0);
+        float weights[5] = float[](0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);
+        c += texture2D(tex, uv).rgb * weights[0];
+        for (int i = 1; i < 5; i++) {
+          float w = weights[i];
+          c += texture2D(tex, uv + dir * float(i)).rgb * w;
+          c += texture2D(tex, uv - dir * float(i)).rgb * w;
+        }
+        return c;
+      }
+      void main() {
+        vec2 uv = v_uv;
+        vec4 col = texture2D(u_tex, uv);
+        vec2 pixel = 1.0 / u_res;
+        vec3 blurH = blur9(u_tex, uv, vec2(pixel.x * 3.0, 0.0));
+        vec3 blurV = blur9(u_tex, uv, vec2(0.0, pixel.y * 3.0));
+        vec3 blurred = (blurH + blurV) * 0.5;
+        float t = u_time * 0.5;
+        float wave = sin(uv.x * 3.0 + t) * cos(uv.y * 2.0 + t * 0.7) * 0.5 + 0.5;
+        vec3 softGlow = col.rgb * (1.0 + wave * 0.15);
+        vec3 dream = mix(col.rgb, blurred, 0.3 * u_intensity);
+        dream = mix(dream, softGlow, 0.4 * u_intensity);
+        float lum = dot(dream, vec3(0.299, 0.587, 0.114));
+        dream += vec3(0.05, 0.02, 0.1) * u_intensity;
+        dream = mix(dream, dream * vec3(1.05, 1.0, 1.1), u_intensity * 0.3);
+        float vignette = smoothstep(0.8, 0.3, length(uv - 0.5));
+        dream *= mix(1.0, vignette, u_intensity * 0.5);
+        vec3 sparkle = vec3(0.0);
+        float sp = step(0.998, rand(floor(uv * u_res * 0.5) + floor(t * 3.0)));
+        sparkle = sp * vec3(0.8, 0.7, 1.0) * u_intensity;
+        vec3 result = mix(col.rgb, dream + sparkle, u_intensity);
+        gl_FragColor = vec4(result, col.a);
+      }
+    `,
+    kaleidoscope: `
+      precision mediump float;
+      varying vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform float u_time;
+      uniform float u_intensity;
+      uniform vec2 u_res;
+
+      void main() {
+        vec2 uv = v_uv;
+        vec2 center = vec2(0.5);
+        vec2 d = uv - center;
+        float angle = atan(d.y, d.x);
+        float radius = length(d);
+        float t = u_time * 0.2;
+        float segments = 6.0;
+        float segAngle = 6.28318 / segments;
+        angle = mod(angle + t, segAngle);
+        angle = abs(angle - segAngle * 0.5);
+        vec2 rotated = vec2(cos(angle), sin(angle)) * radius;
+        vec2 sampleUV = rotated + center;
+        sampleUV = clamp(sampleUV, 0.001, 0.999);
+        vec4 col = texture2D(u_tex, sampleUV);
+        float edge = smoothstep(0.0, 0.005, min(abs(angle), abs(angle - segAngle * 0.5)));
+        col.rgb *= mix(1.0, 0.6, (1.0 - edge) * u_intensity);
+        float pulse = 1.0 + 0.1 * sin(t * 5.0) * u_intensity;
+        col.rgb *= pulse;
+        vec3 result = mix(texture2D(u_tex, uv).rgb, col.rgb, u_intensity);
+        gl_FragColor = vec4(result, col.a);
+      }
+    `,
+    sketch: `
+      precision mediump float;
+      varying vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform float u_time;
+      uniform float u_intensity;
+      uniform vec2 u_res;
+
+      void main() {
+        vec2 uv = v_uv;
+        vec2 px = 1.0 / u_res;
+        vec4 col = texture2D(u_tex, uv);
+        float lum = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+        float tl = dot(texture2D(u_tex, uv + vec2(-px.x, -px.y)).rgb, vec3(0.299, 0.587, 0.114));
+        float tc = dot(texture2D(u_tex, uv + vec2(0.0, -px.y)).rgb, vec3(0.299, 0.587, 0.114));
+        float tr = dot(texture2D(u_tex, uv + vec2(px.x, -px.y)).rgb, vec3(0.299, 0.587, 0.114));
+        float ml = dot(texture2D(u_tex, uv + vec2(-px.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
+        float mr = dot(texture2D(u_tex, uv + vec2(px.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
+        float bl = dot(texture2D(u_tex, uv + vec2(-px.x, px.y)).rgb, vec3(0.299, 0.587, 0.114));
+        float bc = dot(texture2D(u_tex, uv + vec2(0.0, px.y)).rgb, vec3(0.299, 0.587, 0.114));
+        float br = dot(texture2D(u_tex, uv + vec2(px.x, px.y)).rgb, vec3(0.299, 0.587, 0.114));
+        float gx = -tl - 2.0*ml - bl + tr + 2.0*mr + br;
+        float gy = -tl - 2.0*tc - tr + bl + 2.0*bc + br;
+        float edge = sqrt(gx*gx + gy*gy);
+        edge = smoothstep(0.05, 0.25, edge);
+        float paper = fract(sin(dot(floor(uv * u_res * 0.3), vec2(12.9898, 78.233))) * 43758.5453) * 0.05;
+        float sketch = 1.0 - edge + paper;
+        vec3 sketchColor = vec3(sketch);
+        float sepia = lum * 0.15;
+        sketchColor += vec3(sepia + 0.02, sepia, sepia - 0.02) * u_intensity * 0.3;
+        vec3 result = mix(col.rgb, sketchColor, u_intensity);
+        gl_FragColor = vec4(result, col.a);
+      }
+    `,
+    noir: `
+      precision mediump float;
+      varying vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform float u_time;
+      uniform float u_intensity;
+      uniform vec2 u_res;
+
+      void main() {
+        vec2 uv = v_uv;
+        vec4 col = texture2D(u_tex, uv);
+        float lum = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+        float contrast = 1.4;
+        lum = (lum - 0.5) * contrast + 0.5;
+        lum = clamp(lum, 0.0, 1.0);
+        lum = smoothstep(0.1, 0.9, lum);
+        vec3 noirCol = vec3(lum);
+        float vignette = 1.0 - smoothstep(0.3, 0.85, length(uv - 0.5));
+        noirCol *= mix(1.0, vignette, u_intensity * 0.8);
+        float grain = (fract(sin(dot(uv * u_res + u_time * 50.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.08;
+        noirCol += grain * u_intensity;
+        float t = u_time * 0.3;
+        float flicker = 1.0 - 0.02 * sin(t * 7.0) * u_intensity;
+        noirCol *= flicker;
+        float warmth = 0.02 * u_intensity;
+        noirCol += vec3(warmth, warmth * 0.5, 0.0);
+        vec3 result = mix(col.rgb, noirCol, u_intensity);
+        gl_FragColor = vec4(result, col.a);
+      }
+    `,
+    comic: `
+      precision mediump float;
+      varying vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform float u_time;
+      uniform float u_intensity;
+      uniform vec2 u_res;
+
+      float quantize(float v, float levels) {
+        return floor(v * levels) / levels;
+      }
+      void main() {
+        vec2 uv = v_uv;
+        vec2 px = 1.0 / u_res;
+        vec4 col = texture2D(u_tex, uv);
+        float levels = 6.0 - u_intensity * 3.0;
+        vec3 quantized = vec3(
+          quantize(col.r, levels),
+          quantize(col.g, levels),
+          quantize(col.b, levels)
+        );
+        float lum = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+        float tl = dot(texture2D(u_tex, uv + vec2(-px.x, -px.y)).rgb, vec3(0.299, 0.587, 0.114));
+        float tr = dot(texture2D(u_tex, uv + vec2(px.x, -px.y)).rgb, vec3(0.299, 0.587, 0.114));
+        float bl = dot(texture2D(u_tex, uv + vec2(-px.x, px.y)).rgb, vec3(0.299, 0.587, 0.114));
+        float br = dot(texture2D(u_tex, uv + vec2(px.x, px.y)).rgb, vec3(0.299, 0.587, 0.114));
+        float edge = abs(tl - br) + abs(tr - bl);
+        edge = smoothstep(0.1, 0.3, edge);
+        vec3 inkColor = vec3(0.05, 0.05, 0.1);
+        vec3 result = mix(col.rgb, quantized, u_intensity);
+        result = mix(result, inkColor, edge * u_intensity * 0.8);
+        result *= 1.1;
+        gl_FragColor = vec4(result, col.a);
+      }
+    `,
+    lomo: `
+      precision mediump float;
+      varying vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform float u_time;
+      uniform float u_intensity;
+
+      void main() {
+        vec2 uv = v_uv;
+        vec4 col = texture2D(u_tex, uv);
+        vec3 result = col.rgb;
+        result.r = pow(result.r, 0.85);
+        result.g = pow(result.g, 0.95);
+        result.b = pow(result.b, 1.15);
+        result *= vec3(1.1, 1.05, 0.9);
+        float vignette = smoothstep(0.8, 0.35, length(uv - 0.5));
+        result *= mix(1.0, vignette, u_intensity * 0.7);
+        float crossR = smoothstep(0.4, 0.0, abs(uv.x - 0.2)) * smoothstep(0.4, 0.0, abs(uv.y - 0.8));
+        float crossB = smoothstep(0.5, 0.0, abs(uv.x - 0.85)) * smoothstep(0.5, 0.0, abs(uv.y - 0.15));
+        result += vec3(1.0, 0.4, 0.1) * crossR * 0.25 * u_intensity;
+        result += vec3(0.1, 0.3, 1.0) * crossB * 0.2 * u_intensity;
+        float grain = (fract(sin(dot(uv * 500.0 + u_time * 10.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.06;
+        result += grain * u_intensity;
+        result = mix(col.rgb, result, u_intensity);
+        gl_FragColor = vec4(result, col.a);
+      }
+    `,
     none: `
       precision mediump float;
       varying vec2 v_uv;
@@ -1352,4 +1624,67 @@
 
   // Start
   init();
+
+  // ============================================================
+  // PWA - Service Worker Registration
+  // ============================================================
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', async () => {
+      try {
+        const swPath = new URL('sw.js', window.location.href).pathname;
+        const reg = await navigator.serviceWorker.register(swPath);
+        console.log('SW registered:', reg.scope);
+        setInterval(() => reg.update(), 60 * 60 * 1000);
+      } catch (err) {
+        console.log('SW registration failed:', err);
+      }
+    });
+  }
+
+  // Prompt to install PWA
+  let deferredPrompt = null;
+  const installBtn = document.getElementById('btn-install-pwa');
+
+  // Set up install button click once
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    installBtn.disabled = true;
+    installBtn.textContent = '⏳ Installing...';
+    try {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('📲 Installing app...');
+      } else {
+        installBtn.disabled = false;
+        installBtn.textContent = '📲 Install App';
+      }
+    } catch (e) {
+      installBtn.disabled = false;
+      installBtn.textContent = '📲 Install App';
+    }
+    deferredPrompt = null;
+  });
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.disabled = false;
+    installBtn.textContent = '📲 Install App';
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    installBtn.textContent = '✅ Installed';
+    installBtn.classList.add('installed');
+    installBtn.disabled = true;
+    showToast('✅ App installed!');
+  });
+
+  // Check if already installed
+  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+    installBtn.textContent = '✅ Installed';
+    installBtn.classList.add('installed');
+    installBtn.disabled = true;
+  }
 })();

@@ -705,3 +705,29 @@ body {
 .filter-emboss { filter: contrast(200%) brightness(110%); }
 
 /* Effect Overlays handled by WebGL shaders */
+
+/* PWA Install Button */
+.install-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #007AFF, #5AC8FA);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.3px;
+}
+.install-btn:active { transform: scale(0.97); opacity: 0.9; }
+.install-btn.installed {
+  background: var(--success);
+  pointer-events: none;
+}
+.app-version {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: 12px;
+}

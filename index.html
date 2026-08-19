@@ -2,8 +2,37 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>📸 Pro Camera</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Pro Camera</title>
+
+<!-- PWA Meta Tags -->
+<meta name="description" content="Professional camera app with AI effects, real-time filters, and 100x zoom">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pro Camera">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Pro Camera">
+<meta name="msapplication-TileColor" content="#000000">
+<meta name="msapplication-TileImage" content="./icon-192.svg">
+<meta name="msapplication-config" content="none">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pro Camera">
+<meta property="og:description" content="Professional camera app with AI effects, real-time filters, and 100x zoom">
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.svg">
+<link rel="icon" type="image/svg+xml" href="./icon-96.svg">
+<link rel="shortcut icon" href="./icon-96.svg">
+
+<!-- Prevent iOS auto-zoom on input focus -->
+<style>
+  input[type="text"], input[type="number"], select, textarea { font-size: 16px !important; }
+</style>
+
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -181,6 +210,11 @@
           <button class="setting-opt active" data-mirror="on">On</button>
           <button class="setting-opt" data-mirror="off">Off</button>
         </div>
+      </div>
+      <div class="setting-group">
+        <label>App</label>
+        <button id="btn-install-pwa" class="install-btn">📲 Install App</button>
+        <div class="app-version">Pro Camera v1.0</div>
       </div>
     </div>
   </div>

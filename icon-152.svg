@@ -1,0 +1,41 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a1a2e"/>
+      <stop offset="100%" style="stop-color:#16213e"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#007AFF"/>
+      <stop offset="50%" style="stop-color:#5AC8FA"/>
+      <stop offset="100%" style="stop-color:#007AFF"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#007AFF;stop-opacity:0.3"/>
+      <stop offset="100%" style="stop-color:#007AFF;stop-opacity:0"/>
+    </linearGradient>
+  </defs>
+  <!-- Background -->
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <!-- Camera body -->
+  <rect x="96" y="170" width="320" height="220" rx="32" fill="#0d1b2a" stroke="#007AFF" stroke-width="3"/>
+  <!-- Viewfinder bump -->
+  <rect x="190" y="140" width="132" height="40" rx="12" fill="#0d1b2a" stroke="#007AFF" stroke-width="2"/>
+  <!-- Flash -->
+  <circle cx="340" cy="200" r="10" fill="#FFD60A"/>
+  <!-- Lens outer ring -->
+  <circle cx="256" cy="280" r="80" fill="none" stroke="url(#lens)" stroke-width="5"/>
+  <circle cx="256" cy="280" r="70" fill="#0a0a1a" stroke="#007AFF" stroke-width="2"/>
+  <!-- Lens inner -->
+  <circle cx="256" cy="280" r="55" fill="#0d1b2a"/>
+  <circle cx="256" cy="280" r="45" fill="url(#lens)" opacity="0.3"/>
+  <!-- Lens reflection -->
+  <ellipse cx="240" cy="265" rx="15" ry="10" fill="#5AC8FA" opacity="0.5" transform="rotate(-20,240,265)"/>
+  <!-- Lens center dot -->
+  <circle cx="256" cy="280" r="8" fill="#007AFF"/>
+  <circle cx="256" cy="280" r="3" fill="#fff"/>
+  <!-- Bottom glow -->
+  <ellipse cx="256" cy="420" rx="180" ry="60" fill="url(#glow)"/>
+  <!-- Text -->
+  <text x="256" y="460" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="36" font-weight="800" fill="#007AFF" letter-spacing="2">PRO CAMERA</text>
+</svg>
+
