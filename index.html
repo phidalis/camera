@@ -51,7 +51,7 @@
   <div id="camera-view" class="camera-view hidden">
     <video id="video" autoplay playsinline></video>
     <canvas id="effects-canvas"></canvas>
-    <canvas id="capture-canvas" class="hidden"></canvas>
+    <canvas id="capture-canvas"></canvas>
     <div id="grid-overlay" class="grid-overlay hidden"></div>
     <div id="focus-ring" class="focus-ring hidden"></div>
 
@@ -226,6 +226,7 @@
       <button id="btn-close-effects" class="icon-btn">✖️</button>
     </div>
     <div class="effects-body">
+      <div class="effect-category">Animated</div>
       <div class="effect-item" data-effect="fire">
         <div class="effect-icon">🔥</div>
         <div class="effect-info">
@@ -247,6 +248,21 @@
           <div class="effect-desc">Animated color wave</div>
         </div>
       </div>
+      <div class="effect-item" data-effect="cyberpunk">
+        <div class="effect-icon">🤖</div>
+        <div class="effect-info">
+          <div class="effect-name">Cyberpunk</div>
+          <div class="effect-desc">Neon scanlines & glitch</div>
+        </div>
+      </div>
+      <div class="effect-item" data-effect="dreamscape">
+        <div class="effect-icon">💫</div>
+        <div class="effect-info">
+          <div class="effect-name">Dreamscape</div>
+          <div class="effect-desc">Soft glow & sparkle</div>
+        </div>
+      </div>
+      <div class="effect-category">Distortion</div>
       <div class="effect-item" data-effect="glitch">
         <div class="effect-icon">📡</div>
         <div class="effect-info">
@@ -254,6 +270,50 @@
           <div class="effect-desc">RGB split & corruption</div>
         </div>
       </div>
+      <div class="effect-item" data-effect="kaleidoscope">
+        <div class="effect-icon">🔮</div>
+        <div class="effect-info">
+          <div class="effect-name">Kaleidoscope</div>
+          <div class="effect-desc">Mirror symmetry segments</div>
+        </div>
+      </div>
+      <div class="effect-item" data-effect="thermal">
+        <div class="effect-icon">🌡️</div>
+        <div class="effect-info">
+          <div class="effect-name">Thermal</div>
+          <div class="effect-desc">Infrared heat vision</div>
+        </div>
+      </div>
+      <div class="effect-category">Artistic</div>
+      <div class="effect-item" data-effect="sketch">
+        <div class="effect-icon">✏️</div>
+        <div class="effect-info">
+          <div class="effect-name">Sketch</div>
+          <div class="effect-desc">Pencil drawing edges</div>
+        </div>
+      </div>
+      <div class="effect-item" data-effect="comic">
+        <div class="effect-icon">💬</div>
+        <div class="effect-info">
+          <div class="effect-name">Comic</div>
+          <div class="effect-desc">Cel-shading & ink edges</div>
+        </div>
+      </div>
+      <div class="effect-item" data-effect="noir">
+        <div class="effect-icon">🕵️</div>
+        <div class="effect-info">
+          <div class="effect-name">Noir</div>
+          <div class="effect-desc">Cinematic B&W mood</div>
+        </div>
+      </div>
+      <div class="effect-item" data-effect="lomo">
+        <div class="effect-icon">📷</div>
+        <div class="effect-info">
+          <div class="effect-name">Lomo</div>
+          <div class="effect-desc">Cross-processed film</div>
+        </div>
+      </div>
+      <div class="effect-category">Mood</div>
       <div class="effect-item" data-effect="vignette">
         <div class="effect-icon">🔍</div>
         <div class="effect-info">
@@ -262,7 +322,7 @@
         </div>
       </div>
       <div class="effect-item" data-effect="polaroid">
-        <div class="effect-icon">📷</div>
+        <div class="effect-icon">📸</div>
         <div class="effect-info">
           <div class="effect-name">Polaroid</div>
           <div class="effect-desc">Aged film & light leak</div>

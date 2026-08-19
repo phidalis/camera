@@ -780,21 +780,35 @@
     }
 
     const res = resolutionMap[resolution];
+    const isFront = facingMode === 'user';
+
+    // Front cameras on mobile often can't handle high res; cap at 1280x720
+    const maxW = isFront ? Math.min(res.width, 1280) : res.width;
+    const maxH = isFront ? Math.min(res.height, 720) : res.height;
+
     const constraints = {
       video: {
-        facingMode,
-        width: { ideal: res.width },
-        height: { ideal: res.height }
+        facingMode: { ideal: facingMode },
+        width: { ideal: maxW, max: maxW },
+        height: { ideal: maxH, max: maxH }
       },
       audio: false
     };
 
     stream = await navigator.mediaDevices.getUserMedia(constraints);
     video.srcObject = stream;
+
+    // Wait for metadata so videoWidth/videoHeight are reliable
+    await new Promise(resolve => {
+      if (video.readyState >= 1) return resolve();
+      video.addEventListener('loadedmetadata', resolve, { once: true });
+    });
     await video.play();
 
-    canvas.width = video.videoWidth || res.width;
-    canvas.height = video.videoHeight || res.height;
+    canvas.width = video.videoWidth || maxW;
+    canvas.height = video.videoHeight || maxH;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     // Detect native zoom capabilities
     videoTrack = stream.getVideoTracks()[0];
@@ -841,6 +855,9 @@
   function doCapture() {
     try {
       ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
       if (facingMode === 'user' && mirrorMode) {
         ctx.translate(canvas.width, 0);
         ctx.scale(-1, 1);
@@ -857,11 +874,12 @@
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       }
 
-      // Apply brightness/contrast
-      if (brightness !== 100 || contrast !== 100) {
+      // Apply brightness/contrast + selfie compensation
+      const selfieBoost = facingMode === 'user' ? 1.25 : 1.0;
+      if (brightness !== 100 || contrast !== 100 || selfieBoost !== 1.0) {
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const data = imageData.data;
-        const bFactor = brightness / 100;
+        const bFactor = (brightness / 100) * selfieBoost;
         const cFactor = (contrast / 100) * 2 - 1;
         for (let i = 0; i < data.length; i += 4) {
           for (let c = 0; c < 3; c++) {
@@ -923,6 +941,9 @@
   function doCaptureSilent() {
     try {
       ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
       if (facingMode === 'user' && mirrorMode) {
         ctx.translate(canvas.width, 0);
         ctx.scale(-1, 1);
@@ -935,6 +956,18 @@
       } else {
         ctx.filter = getFilterCSS(currentFilter);
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      }
+
+      // Apply selfie brightness compensation for burst too
+      if (facingMode === 'user') {
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+        for (let i = 0; i < data.length; i += 4) {
+          data[i]     = Math.min(255, data[i] * 1.25);
+          data[i + 1] = Math.min(255, data[i + 1] * 1.25);
+          data[i + 2] = Math.min(255, data[i + 2] * 1.25);
+        }
+        ctx.putImageData(imageData, 0, 0);
       }
 
       ctx.restore();
