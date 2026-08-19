@@ -32,6 +32,7 @@
   let brightness = 100;
   let contrast = 100;
   let mirrorMode = true;
+  let shutterSound = true;
   let currentMode = 'photo';
   let isCapturing = false;
   let photos = [];
@@ -846,8 +847,7 @@
     } else if (currentMode === 'burst') {
       burstCapture();
     } else {
-      // Flash effect
-      showFlash();
+      playShutterSound();
       setTimeout(() => doCapture(), 50);
     }
   }
@@ -924,7 +924,7 @@
     const burstCount = 5;
     for (let i = 0; i < burstCount; i++) {
       await new Promise(r => setTimeout(r, 150));
-      showFlash();
+      playShutterSound();
       await new Promise(r => setTimeout(r, 50));
       doCaptureSilent();
     }
@@ -1001,18 +1001,30 @@
       } else {
         clearInterval(interval);
         countdownOverlay.classList.add('hidden');
-        showFlash();
+        playShutterSound();
         setTimeout(callback, 50);
       }
     }, 1000);
   }
 
-  // Flash
-  function showFlash() {
-    const flash = document.createElement('div');
-    flash.className = 'flash-overlay';
-    document.body.appendChild(flash);
-    setTimeout(() => flash.remove(), 300);
+  // Shutter Sound
+  function playShutterSound() {
+    if (!shutterSound) return;
+    try {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const bufferSize = audioCtx.sampleRate * 0.08;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        const t = i / audioCtx.sampleRate;
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-t * 60) * 0.4;
+      }
+      const source = audioCtx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audioCtx.destination);
+      source.start();
+      source.onended = () => audioCtx.close();
+    } catch (e) { /* audio not supported */ }
   }
 
   // Filters
@@ -1583,6 +1595,14 @@
       btn.classList.add('active');
       mirrorMode = btn.dataset.mirror === 'on';
       applyMirrorMode();
+    });
+  });
+
+  document.querySelectorAll('[data-shutter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-shutter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      shutterSound = btn.dataset.shutter === 'on';
     });
   });
 
