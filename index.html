@@ -132,6 +132,7 @@
       </div>
       <div class="controls-row modes-row">
         <button class="mode-btn active" data-mode="photo">Photo</button>
+        <button class="mode-btn" data-mode="video">Video</button>
         <button class="mode-btn" data-mode="burst">Burst</button>
         <button class="mode-btn" data-mode="timer">Timer</button>
       </div>
@@ -146,7 +147,8 @@
       <button id="btn-delete" class="icon-btn">🗑️</button>
     </div>
     <div class="preview-content">
-      <img id="preview-image" class="preview-image" alt="Captured photo">
+      <img id="preview-image" class="preview-image hidden" alt="Captured photo">
+      <video id="preview-video" class="preview-video hidden" controls playsinline></video>
     </div>
     <div class="preview-actions">
       <button id="btn-download" class="action-btn">💾 Save to Device</button>
@@ -374,10 +376,16 @@
   <!-- Toast -->
   <div id="toast" class="toast hidden"></div>
 
-  <!-- Countdown Overlay -->
-  <div id="countdown-overlay" class="countdown-overlay hidden">
-    <span id="countdown-number" class="countdown-number"></span>
-  </div>
+    <!-- Video Recording Indicator -->
+    <div id="video-rec-indicator" class="video-rec-indicator hidden">
+      <div class="rec-dot"></div>
+      <span id="video-rec-time" class="rec-time">00:00</span>
+    </div>
+
+    <!-- Countdown Overlay -->
+    <div id="countdown-overlay" class="countdown-overlay hidden">
+      <span id="countdown-number" class="countdown-number"></span>
+    </div>
 </div>
 
 <script src="app.js"></script>

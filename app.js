@@ -40,6 +40,15 @@
   let maxNativeZoom = 10;
   let minNativeZoom = 1;
 
+  // Video recording state
+  let isRecording = false;
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let recordedBlob = null;
+  let recordedVideoUrl = null;
+  let recStartTime = 0;
+  let recTimerInterval = null;
+
   // ============================================================
   // WEBGL EFFECTS ENGINE
   // ============================================================
@@ -930,6 +939,8 @@
       updateThumbnail();
 
       previewImage.src = dataUrl;
+      previewImage.classList.remove('hidden');
+      previewVideo.classList.add('hidden');
       cameraView.classList.add('hidden');
       previewView.classList.remove('hidden');
 
@@ -962,6 +973,8 @@
     // Show last one
     if (photos.length > 0) {
       previewImage.src = photos[0].dataUrl;
+      previewImage.classList.remove('hidden');
+      previewVideo.classList.add('hidden');
       cameraView.classList.add('hidden');
       previewView.classList.remove('hidden');
     }
@@ -1008,6 +1021,135 @@
       updateThumbnail();
     } catch (err) {
       console.error('Burst capture error:', err);
+    }
+  }
+
+  // ============================================================
+  // VIDEO RECORDING
+  // ============================================================
+  const recIndicator = document.getElementById('video-rec-indicator');
+  const recTimeDisplay = document.getElementById('video-rec-time');
+  const previewVideo = document.getElementById('preview-video');
+
+  function getPreferredVideoMimeType() {
+    const types = [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+      'video/mp4;codecs=avc1',
+      'video/mp4'
+    ];
+    for (const t of types) {
+      if (MediaRecorder.isTypeSupported(t)) return t;
+    }
+    return '';
+  }
+
+  function startRecording() {
+    if (!stream || isRecording) return;
+
+    recordedChunks = [];
+    recordedBlob = null;
+    if (recordedVideoUrl) {
+      URL.revokeObjectURL(recordedVideoUrl);
+      recordedVideoUrl = null;
+    }
+
+    const mimeType = getPreferredVideoMimeType();
+    const options = mimeType ? { mimeType, videoBitsPerSecond: 5000000 } : {};
+
+    try {
+      mediaRecorder = new MediaRecorder(stream, options);
+    } catch (e) {
+      console.error('MediaRecorder error:', e);
+      showToast('Video recording not supported');
+      return;
+    }
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = () => {
+      recordedBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+      recordedVideoUrl = URL.createObjectURL(recordedBlob);
+
+      previewVideo.src = recordedVideoUrl;
+      previewVideo.classList.remove('hidden');
+      previewImage.classList.add('hidden');
+      cameraView.classList.add('hidden');
+      previewView.classList.remove('hidden');
+      showToast('🎬 Video recorded!');
+    };
+
+    mediaRecorder.start(100);
+    isRecording = true;
+    recStartTime = Date.now();
+
+    captureBtn.classList.add('recording');
+    recIndicator.classList.remove('hidden');
+    updateRecTimer();
+
+    recTimerInterval = setInterval(updateRecTimer, 500);
+
+    showToast('🔴 Recording...');
+  }
+
+  function stopRecording() {
+    if (!isRecording || !mediaRecorder) return;
+    clearInterval(recTimerInterval);
+    mediaRecorder.stop();
+    isRecording = false;
+    captureBtn.classList.remove('recording');
+    recIndicator.classList.add('hidden');
+  }
+
+  function updateRecTimer() {
+    const elapsed = Math.floor((Date.now() - recStartTime) / 1000);
+    const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+    const secs = String(elapsed % 60).padStart(2, '0');
+    recTimeDisplay.textContent = `${mins}:${secs}`;
+  }
+
+  function downloadVideo() {
+    if (!recordedBlob) return;
+    const ext = (mediaRecorder.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
+    const link = document.createElement('a');
+    link.href = recordedVideoUrl;
+    link.download = `video_${Date.now()}.${ext}`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast('💾 Video saved!');
+  }
+
+  async function shareVideo() {
+    if (!recordedBlob) return;
+    if (navigator.share) {
+      try {
+        const ext = (mediaRecorder.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
+        const file = new File([recordedBlob], `video_${Date.now()}.${ext}`, { type: recordedBlob.type });
+        await navigator.share({ files: [file] });
+        showToast('📤 Shared!');
+      } catch (err) {
+        if (err.name !== 'AbortError') downloadVideo();
+      }
+    } else {
+      downloadVideo();
+    }
+  }
+
+  function handleCaptureClick() {
+    if (currentMode === 'video') {
+      if (isRecording) {
+        stopRecording();
+      } else {
+        startRecording();
+      }
+    } else {
+      capturePhoto();
     }
   }
 
@@ -1514,9 +1656,10 @@
   }
 
   // Event Listeners
-  document.getElementById('btn-capture').addEventListener('click', capturePhoto);
+  document.getElementById('btn-capture').addEventListener('click', handleCaptureClick);
 
   document.getElementById('btn-flip').addEventListener('click', async () => {
+    if (isRecording) stopRecording();
     facingMode = facingMode === 'environment' ? 'user' : 'environment';
     await startCamera();
     applyMirrorMode();
@@ -1540,7 +1683,19 @@
   const burstDots = burstProgress.querySelectorAll('.burst-dot');
 
   function updateModeIndicator() {
-    if (currentMode === 'burst') {
+    if (isRecording) {
+      modeIndicatorText.textContent = 'REC';
+      modeIndicator.classList.remove('hidden');
+      modeIndicator.classList.add('visible');
+      return;
+    }
+    if (currentMode === 'video') {
+      modeIndicatorText.textContent = 'VIDEO MODE';
+      modeIndicator.classList.remove('hidden');
+      modeIndicator.classList.add('visible');
+      captureBtn.classList.remove('burst-mode', 'timer-mode');
+      burstProgress.classList.remove('visible');
+    } else if (currentMode === 'burst') {
       modeIndicatorText.textContent = 'BURST MODE';
       modeIndicator.classList.remove('hidden');
       modeIndicator.classList.add('visible');
@@ -1568,6 +1723,7 @@
   document.querySelectorAll('.mode-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (isRecording) stopRecording();
       document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       currentMode = btn.dataset.mode;
@@ -1588,6 +1744,8 @@
   document.getElementById('btn-gallery').addEventListener('click', () => {
     if (photos.length > 0) {
       previewImage.src = photos[0].dataUrl;
+      previewImage.classList.remove('hidden');
+      previewVideo.classList.add('hidden');
       cameraView.classList.add('hidden');
       previewView.classList.remove('hidden');
     } else {
@@ -1597,25 +1755,44 @@
 
   // Back from preview
   document.getElementById('btn-back').addEventListener('click', () => {
+    previewVideo.src = '';
+    previewVideo.classList.add('hidden');
+    previewImage.classList.add('hidden');
     previewView.classList.add('hidden');
     cameraView.classList.remove('hidden');
   });
 
   // Delete
   document.getElementById('btn-delete').addEventListener('click', () => {
-    photos.shift();
-    savePhotos();
-    updateThumbnail();
+    if (recordedVideoUrl) {
+      URL.revokeObjectURL(recordedVideoUrl);
+      recordedVideoUrl = null;
+      recordedBlob = null;
+      recordedChunks = [];
+      previewVideo.src = '';
+      previewVideo.classList.add('hidden');
+      previewImage.classList.add('hidden');
+    } else {
+      photos.shift();
+      savePhotos();
+      updateThumbnail();
+    }
     previewView.classList.add('hidden');
     cameraView.classList.remove('hidden');
-    showToast('🗑️ Photo deleted');
+    showToast('🗑️ Deleted');
   });
 
   // Download
-  document.getElementById('btn-download').addEventListener('click', downloadPhoto);
+  document.getElementById('btn-download').addEventListener('click', () => {
+    if (recordedBlob) downloadVideo();
+    else downloadPhoto();
+  });
 
   // Share
-  document.getElementById('btn-share').addEventListener('click', sharePhoto);
+  document.getElementById('btn-share').addEventListener('click', () => {
+    if (recordedBlob) shareVideo();
+    else sharePhoto();
+  });
 
   // Settings
   document.getElementById('btn-settings').addEventListener('click', () => {
@@ -1748,7 +1925,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault();
-      capturePhoto();
+      handleCaptureClick();
     }
   });
 
@@ -1773,6 +1950,12 @@
     if (timerBtn) timerBtn.classList.add('active');
     document.getElementById('timer-badge').textContent = `${timerDelay}s`;
     document.getElementById('timer-badge').classList.remove('hidden');
+    setTimeout(updateModeIndicator, 500);
+  } else if (modeParam === 'video') {
+    currentMode = 'video';
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    const videoBtn = document.querySelector('.mode-btn[data-mode="video"]');
+    if (videoBtn) videoBtn.classList.add('active');
     setTimeout(updateModeIndicator, 500);
   }
   if (actionParam === 'capture') {
